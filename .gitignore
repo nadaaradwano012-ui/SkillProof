@@ -33,3 +33,4 @@ coverage/
 
 # Editor
 .vscode-test/
+.vercel

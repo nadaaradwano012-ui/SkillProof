@@ -5,6 +5,7 @@ const KEYS = {
   CANDIDATES: 'skillproof-company-candidates',
   COMPANY: 'skillproof-company-profile',
   TEAM: 'skillproof-company-team',
+  ROADMAP: 'skillproof-roadmap-tasks',
 }
 
 const DEFAULT_INTERNSHIPS = [
@@ -162,6 +163,7 @@ const SEED_CANDIDATES = [
     graduationYear: '2025',
     roleId: 'vercel-frontend',
     roleTitle: 'Frontend Engineering Intern',
+    company: 'Vercel Ecosystems',
     match: 80,
     stage: 'Shortlisted',
     appliedAt: '2 days ago',
@@ -184,6 +186,7 @@ const SEED_CANDIDATES = [
     graduationYear: '2026',
     roleId: 'vercel-frontend',
     roleTitle: 'Frontend Engineering Intern',
+    company: 'Vercel Ecosystems',
     match: 92,
     stage: 'Interview',
     appliedAt: '4 days ago',
@@ -207,6 +210,7 @@ const SEED_CANDIDATES = [
     graduationYear: '2026',
     roleId: 'stripe-fullstack',
     roleTitle: 'Junior Full-Stack Intern',
+    company: 'Stripe • FinTech Labs',
     match: 85,
     stage: 'New',
     appliedAt: '1 day ago',
@@ -229,6 +233,7 @@ const SEED_CANDIDATES = [
     graduationYear: '2025',
     roleId: 'datadog-cloud',
     roleTitle: 'Cloud & Distributed Systems Intern',
+    company: 'Datadog',
     match: 88,
     stage: 'Offer',
     appliedAt: '1 week ago',
@@ -241,6 +246,33 @@ const SEED_CANDIDATES = [
     ],
     missingSkills: [],
     notes: 'Passed final systems round. Offer letter extended.',
+  },
+]
+
+const SEED_ROADMAP_TASKS = [
+  {
+    id: 'seed-1',
+    title: 'Redis Caching & Key Store',
+    detail: 'Week 1 · Core skills · 45 min left · Target: Stripe Full-Stack Intern (+11% boost)',
+    sprint: 'Sprint #3',
+    done: true,
+    isCustom: false,
+  },
+  {
+    id: 'seed-2',
+    title: 'GitHub Actions CI/CD Script',
+    detail: 'Week 2 · Portfolio · Est. 1.5 hrs · Deploy an automated unit testing pipeline',
+    sprint: 'Sprint #3',
+    done: false,
+    isCustom: false,
+  },
+  {
+    id: 'seed-3',
+    title: 'Re-Score & Automatic Verification',
+    detail: 'Week 3 · Job readiness · Auto-generate recruiter verification badge once tasks pass',
+    sprint: 'Sprint #3',
+    done: false,
+    isCustom: false,
   },
 ]
 
@@ -290,6 +322,105 @@ export function updateCandidateStage(candidateId, stage, notes) {
   localStorage.setItem(KEYS.CANDIDATES, JSON.stringify(list))
   notify()
   return list
+}
+
+export function submitStudentApplication({ user, internship, matchPercent, matchedSkills, missingSkills }) {
+  const list = getCandidates()
+  const studentEmail = user?.email || 'student@skillproof.edu'
+  const studentName = user?.user_metadata?.full_name || studentEmail.split('@')[0] || 'Student Applicant'
+  const existingIndex = list.findIndex(
+    (c) => c.roleId === internship.id && c.email.toLowerCase() === studentEmail.toLowerCase()
+  )
+
+  const reqList = internship.requiredSkills || []
+  const verifiedList = (matchedSkills || reqList.filter((s) => s.verified).map((s) => s.name)).map((name) => ({
+    name,
+    source: 'Verified via SkillProof Profile & GitHub Audit',
+    verifiedAt: 'Verified',
+  }))
+  const missingList =
+    missingSkills || reqList.filter((s) => !s.verified).map((s) => s.name)
+  const score =
+    typeof matchPercent === 'number'
+      ? matchPercent
+      : reqList.length
+      ? Math.round((verifiedList.length / reqList.length) * 100)
+      : internship.match || 80
+
+  const record = {
+    id: existingIndex >= 0 ? list[existingIndex].id : `cand-${Date.now()}`,
+    name: studentName,
+    email: studentEmail,
+    university: user?.user_metadata?.university || 'Computer Science & AI University',
+    major: user?.user_metadata?.major || 'Computer Science',
+    graduationYear: user?.user_metadata?.graduation_year || '2026',
+    roleId: internship.id,
+    roleTitle: internship.title,
+    company: internship.company,
+    match: score,
+    stage: existingIndex >= 0 ? list[existingIndex].stage : 'New',
+    appliedAt: 'Just now',
+    githubHandle: `github.com/${studentEmail.split('@')[0].replace(/[^a-z0-9-]/gi, '')}`,
+    verifiedSkills: verifiedList,
+    missingSkills: missingList,
+    notes:
+      existingIndex >= 0
+        ? list[existingIndex].notes
+        : 'Submitted via SkillProof Verified Fast-Track.',
+    isStudentSubmission: true,
+  }
+
+  const next =
+    existingIndex >= 0
+      ? list.map((item, idx) => (idx === existingIndex ? record : item))
+      : [record, ...list]
+
+  localStorage.setItem(KEYS.CANDIDATES, JSON.stringify(next))
+  notify()
+  return record
+}
+
+export function getRoadmapTasks() {
+  const saved = readJson(KEYS.ROADMAP, null)
+  if (saved) return saved
+  localStorage.setItem(KEYS.ROADMAP, JSON.stringify(SEED_ROADMAP_TASKS))
+  return SEED_ROADMAP_TASKS
+}
+
+export function saveRoadmapTasks(tasks) {
+  localStorage.setItem(KEYS.ROADMAP, JSON.stringify(tasks))
+  notify()
+}
+
+export function addSkillsToRoadmap(entries) {
+  const current = getRoadmapTasks()
+  let updated = [...current]
+  entries.forEach(({ skill, roleTitle, company }) => {
+    const cleanSkill = String(skill || '').trim()
+    if (!cleanSkill) return
+    const exists = updated.some(
+      (t) =>
+        t.skillName?.toLowerCase() === cleanSkill.toLowerCase() &&
+        t.roleTitle === roleTitle
+    )
+    if (!exists) {
+      updated = [
+        {
+          id: `gap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          skillName: cleanSkill,
+          roleTitle: roleTitle || 'Target Internship',
+          title: `${cleanSkill} — Practical Sprint & Verification`,
+          detail: `Target: ${roleTitle || 'Internship'}${company ? ` (${company})` : ''} · Build a verified mini-project or link GitHub evidence to close this skill gap`,
+          sprint: 'Skill Gap',
+          done: false,
+          isCustom: true,
+        },
+        ...updated,
+      ]
+    }
+  })
+  saveRoadmapTasks(updated)
+  return updated
 }
 
 export function getCompanyProfile() {

@@ -189,7 +189,12 @@ export default function LandingPage() {
           <h2 className="text-3xl font-extrabold tracking-tight">Ready to turn coursework into verified internship offers?</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#dad7ff]">Join thousands of university students and hundreds of modern recruiting teams building the transparent future of early career hiring.</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link to="/register" className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3.5 text-sm font-bold text-[#3525cd] shadow-md">Sign Up As Student <ArrowRight size={17} /></Link>
+            <Link
+  to="/register"
+  className="inline-flex items-center justify-center rounded-xl border border-white/30 bg-[#4f46e5] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#4338ca]"
+>
+  Get Started
+</Link>
             <Link to="/register" className="inline-flex items-center gap-2 rounded-lg border border-white/40 px-5 py-3.5 text-sm font-bold text-white">Request Recruiter Demo</Link>
           </div>
         </div>
